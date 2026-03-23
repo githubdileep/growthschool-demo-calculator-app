@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="myApp">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pixalara Growth School Calculator Demo App</title>
+
+    <link href="static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="static/js/angular.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .header-brand {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 20px;
+        }
+
+        .header-brand h1 {
+            font-weight: 800;
+            font-size: 3.5rem;
+            color: #4f46e5;
+            letter-spacing: -0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-brand p {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .header-brand span {
+            color: #10b981;
+        }
+
+        .calculator-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            padding: 32px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .display-area {
+            background-color: #f1f5f9;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            text-align: right;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .expression-display {
+            font-size: 1.125rem;
+            color: #64748b;
+            margin-bottom: 8px;
+            min-height: 1.5rem;
+            word-break: break-all;
+        }
+
+        .result-display {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #1e293b;
+            word-break: break-all;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .calc-btn {
+            height: 64px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1.25rem;
+            font-weight: 600;
+            background-color: #ffffff;
+            color: #334155;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .calc-btn:hover {
+            background-color: #f1f5f9;
+            transform: translateY(-1px);
+        }
+
+        .calc-btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-operator {
+            background-color: #f8fafc;
+            color: #4f46e5;
+        }
+
+        .btn-function {
+            background-color: #eff6ff;
+            color: #2563eb;
+            font-size: 1rem;
+        }
+
+        .btn-clear {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+
+        .btn-equal {
+            background-color: #4f46e5;
+            color: #ffffff;
+            grid-column: span 2;
+        }
+
+        .btn-equal:hover {
+            background-color: #4338ca;
+            color: #ffffff;
+        }
+
+        .results-panel {
+            margin-top: 40px;
+            background: #ffffff;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .results-panel .panel-heading {
+            padding: 16px 24px;
+            background-color: #f8fafc;
+            font-weight: 700;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .table th {
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+    </style>
+
+    <script>
+        angular.module('myApp', [])
+            .controller('HomeCtrl', function($scope, $http) {
+                $scope.expression = '';
+                $scope.lastResult = '';
+                $scope.results = [];
+
+                $scope.appendToExpression = function(val) {
+                    $scope.expression += val;
+                };
+
+                $scope.clear = function() {
+                    $scope.expression = '';
+                    $scope.lastResult = '';
+                };
+
+                $scope.backspace = function() {
+                    if ($scope.expression.length > 0) {
+                        $scope.expression = $scope.expression.slice(0, -1);
+                    }
+                };
+
+                $scope.calculateExpression = function() {
+                    if (!$scope.expression) return;
+                    
+                    $http({
+                        method: 'POST',
+                        url: '/calculate',
+                        data: { expression: $scope.expression }
+                    }).then(function(response) {
+                        if (response.data.status === 'OK') {
+                            $scope.lastResult = response.data.value;
+                            $scope.results.unshift(response.data);
+                        } else {
+                            $scope.lastResult = 'Error';
+                        }
+                    }, function(error) {
+                        console.log(error);
+                        $scope.lastResult = 'System Error';
+                    });
+                };
+            })
+    </script>
+</head>
+
+<body ng-controller="HomeCtrl">
+    <div class="container">
+        <div class="header-brand">
+            <h1>Pixalara <span>Growth School</span></h1>
+            <p class="text-muted">Calculator Demo App</p>
+        </div>
+
+        <div class="calculator-container">
+            <div class="display-area">
+                <div class="expression-display">{{ '{{expression || "0"}}' }}</div>
+                <div class="result-display">{{ '{{lastResult}}' }}</div>
+            </div>
+
+            <div class="button-grid">
+                <!-- Row 1: Sci Functions & Clear -->
+                <button class="calc-btn btn-function" ng-click="appendToExpression('sin(')">sin</button>
+                <button class="calc-btn btn-function" ng-click="appendToExpression('cos(')">cos</button>
+                <button class="calc-btn btn-function" ng-click="appendToExpression('tan(')">tan</button>
+                <button class="calc-btn btn-clear" ng-click="clear()">AC</button>
+
+                <!-- Row 2: Sci Functions & Power -->
+                <button class="calc-btn btn-function" ng-click="appendToExpression('log(')">log</button>
+                <button class="calc-btn btn-function" ng-click="appendToExpression('sqrt(')">sqrt</button>
+                <button class="calc-btn btn-function" ng-click="appendToExpression('abs(')">abs</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('^')">^</button>
+
+                <!-- Row 3: Parens & Backspace & Div -->
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('(')">(</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression(')')">)</button>
+                <button class="calc-btn btn-operator" ng-click="backspace()">&larr;</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('/')">/</button>
+
+                <!-- Row 4: 7,8,9,Mult -->
+                <button class="calc-btn" ng-click="appendToExpression('7')">7</button>
+                <button class="calc-btn" ng-click="appendToExpression('8')">8</button>
+                <button class="calc-btn" ng-click="appendToExpression('9')">9</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('*')">*</button>
+
+                <!-- Row 5: 4,5,6,Sub -->
+                <button class="calc-btn" ng-click="appendToExpression('4')">4</button>
+                <button class="calc-btn" ng-click="appendToExpression('5')">5</button>
+                <button class="calc-btn" ng-click="appendToExpression('6')">6</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('-')">-</button>
+
+                <!-- Row 6: 1,2,3,Add -->
+                <button class="calc-btn" ng-click="appendToExpression('1')">1</button>
+                <button class="calc-btn" ng-click="appendToExpression('2')">2</button>
+                <button class="calc-btn" ng-click="appendToExpression('3')">3</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('+')">+</button>
+
+                <!-- Row 7: 0,.,x,= -->
+                <button class="calc-btn" ng-click="appendToExpression('0')">0</button>
+                <button class="calc-btn" ng-click="appendToExpression('.')">.</button>
+                <button class="calc-btn btn-operator" ng-click="appendToExpression('x')">x</button>
+                <button class="calc-btn btn-equal" ng-click="calculateExpression()">=</button>
+            </div>
+        </div>
+
+        <div class="col-lg-10 col-lg-offset-1">
+            <div class="results-panel">
+                <div class="panel-heading">Calculation History</div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Expression</th>
+                                <th>Result</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="result in results track by $index">
+                                <td>{{ '{{result.expression}}' }}</td>
+                                <td class="font-bold">{{ '{{result.value}}' }}</td>
+                                <td>
+                                    <span class="label" ng-class="{'label-success': result.status === 'OK', 'label-danger': result.status === 'ERROR'}">
+                                        {{ '{{result.status}}' }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/jquery.min.js"></script>
+    <script src="static/js/bootstrap.min.js"></script>
+</body>
+
+</html>
